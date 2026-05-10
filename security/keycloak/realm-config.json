@@ -1,0 +1,70 @@
+{
+  "realm": "smart-city",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "city-admin",
+        "description": "Full administrative access"
+      },
+      {
+        "name": "traffic-operator",
+        "description": "Traffic monitoring and alert management"
+      },
+      {
+        "name": "data-analyst",
+        "description": "Read-only analytics access"
+      },
+      {
+        "name": "security-auditor",
+        "description": "Security and compliance auditing"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "grafana",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "publicClient": true
+    },
+    {
+      "clientId": "edge-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "publicClient": false
+    }
+  ],
+  "users": [
+    {
+      "username": "operator1",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "operator123"
+        }
+      ],
+      "realmRoles": [
+        "traffic-operator"
+      ]
+    },
+    {
+      "username": "analyst1",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "analyst123"
+        }
+      ],
+      "realmRoles": [
+        "data-analyst"
+      ]
+    }
+  ]
+}

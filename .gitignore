@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+venv/
+*.onnx
+*.tflite
+.terraform/
+*.tfstate*
+.idea/
+.vscode/
+node_modules/
+*.log

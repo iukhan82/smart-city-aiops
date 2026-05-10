@@ -1,0 +1,62 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install flake8 pytest
+
+      - name: Lint
+        run: flake8 edge/ aiops/ data-pipeline/ --max-line-length=120
+
+      - name: Unit Tests
+        run: pytest tests/ -v --tb=short
+
+  build-docker:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t smart-city-edge:${{ github.sha }} -f edge/Dockerfile .
+
+      - name: Run container test
+        run: |
+          docker run -d --name test-edge -p 8000:8000 smart-city-edge:${{ github.sha }}
+          sleep 5
+          curl -f http://localhost:8000/metrics || exit 1
+          docker stop test-edge
+
+  security-scan:
+    needs: build-docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image for scanning
+        run: docker build -t smart-city-edge:scan -f edge/Dockerfile .
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: smart-city-edge:scan
+          format: table
+          exit-code: 1
+          severity: CRITICAL,HIGH

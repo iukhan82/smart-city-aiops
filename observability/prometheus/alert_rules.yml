@@ -1,0 +1,43 @@
+groups:
+  - name: traffic_alerts
+    rules:
+      - alert: HighAnomalyRate
+        expr: rate(edge_anomaly_detected_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High anomaly detection rate at {{ $labels.intersection }}"
+          description: "Anomaly rate is {{ $value }} per second"
+
+      - alert: EdgeServiceDown
+        expr: up{job="edge-inference"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Edge inference service is down"
+
+      - alert: HighInferenceLatency
+        expr: histogram_quantile(0.95, edge_inference_latency_seconds_bucket) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Edge inference latency is high (p95 > 500ms)"
+
+      - alert: TrafficCongestion
+        expr: edge_vehicle_count > 50
+        for: 3m
+        labels:
+          severity: high
+        annotations:
+          summary: "Traffic congestion detected at {{ $labels.intersection }}"
+
+      - alert: HighPedestrianCount
+        expr: edge_pedestrian_count > 30
+        for: 2m
+        labels:
+          severity: medium
+        annotations:
+          summary: "High pedestrian count at {{ $labels.intersection }}"

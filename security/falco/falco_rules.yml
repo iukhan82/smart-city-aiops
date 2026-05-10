@@ -1,0 +1,53 @@
+# Falco Runtime Security Rules for Smart City Platform
+
+- rule: Unauthorized Container Shell
+  desc: Detect shell spawned in edge containers
+  condition: >
+    container and
+    container.image.repository contains "smart-city" and
+    spawned_process and
+    proc.name in (bash, sh, zsh)
+  output: >
+    Shell spawned in smart city container
+    (user=%user.name container=%container.name image=%container.image.repository)
+  priority: WARNING
+  tags: [container, shell, smart-city]
+
+- rule: Sensitive File Access
+  desc: Detect access to sensitive config files
+  condition: >
+    open_read and
+    container and
+    (fd.name startswith /etc/keycloak or
+     fd.name startswith /etc/opa or
+     fd.name contains "credentials")
+  output: >
+    Sensitive file accessed in container
+    (user=%user.name file=%fd.name container=%container.name)
+  priority: CRITICAL
+  tags: [security, file-access]
+
+- rule: Unexpected Network Connection
+  desc: Detect outbound connections to non-whitelisted IPs
+  condition: >
+    outbound and
+    container and
+    container.image.repository contains "smart-city" and
+    not (fd.sip in (kafka_ips, mqtt_ips, prometheus_ips))
+  output: >
+    Unexpected outbound connection from smart city container
+    (connection=%fd.name container=%container.name)
+  priority: WARNING
+  tags: [network, smart-city]
+
+- rule: Crypto Mining Detection
+  desc: Detect potential crypto mining in containers
+  condition: >
+    container and
+    spawned_process and
+    (proc.name in (xmrig, minerd, cpuminer) or
+     proc.cmdline contains "stratum+tcp")
+  output: >
+    Possible crypto mining detected (proc=%proc.name container=%container.name)
+  priority: CRITICAL
+  tags: [security, crypto-mining]
